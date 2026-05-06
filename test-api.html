@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test API</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        pre { background: #f4f4f4; padding: 10px; border-radius: 4px; overflow-x: auto; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        .error { color: red; }
+        .success { color: green; }
+    </style>
+</head>
+<body>
+    <h1>Test API Isótopos</h1>
+    
+    <div>
+        <button onclick="testPlayers()">Test /api/players</button>
+        <button onclick="testUsers()">Test /api/users</button>
+        <button onclick="testAuth()">Test Login</button>
+    </div>
+    
+    <div id="result"></div>
+    
+    <script>
+        async function testPlayers() {
+            const result = document.getElementById('result');
+            result.innerHTML = '<p>Cargando...</p>';
+            
+            try {
+                const auth = JSON.parse(localStorage.getItem('auth-storage') || '{}');
+                const token = auth.state?.token;
+                
+                if (!token) {
+                    result.innerHTML = '<p class="error">❌ No hay token de autenticación. Haz login primero.</p>';
+                    return;
+                }
+                
+                const response = await fetch('http://localhost:3000/api/players', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                result.innerHTML = `
+                    <p class="success">✅ Success! ${data.length} jugadores encontrados</p>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            } catch (error) {
+                result.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+            }
+        }
+        
+        async function testUsers() {
+            const result = document.getElementById('result');
+            result.innerHTML = '<p>Cargando...</p>';
+            
+            try {
+                const auth = JSON.parse(localStorage.getItem('auth-storage') || '{}');
+                const token = auth.state?.token;
+                
+                if (!token) {
+                    result.innerHTML = '<p class="error">❌ No hay token de autenticación. Haz login primero.</p>';
+                    return;
+                }
+                
+                const response = await fetch('http://localhost:3000/api/users', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                result.innerHTML = `
+                    <p class="success">✅ Success! ${data.length} usuarios encontrados</p>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            } catch (error) {
+                result.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+            }
+        }
+        
+        async function testAuth() {
+            const result = document.getElementById('result');
+            result.innerHTML = '<p>Cargando...</p>';
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'admin123'
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                localStorage.setItem('auth-storage', JSON.stringify({ state: { token: data.token, user: data.user } }));
+                
+                result.innerHTML = `
+                    <p class="success">✅ Login exitoso!</p>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                    <p>Token guardado en localStorage. Ahora puedes probar los otros endpoints.</p>
+                `;
+            } catch (error) {
+                result.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+            }
+        }
+        
+        // Mostrar estado actual
+        window.onload = () => {
+            const auth = JSON.parse(localStorage.getItem('auth-storage') || '{}');
+            const result = document.getElementById('result');
+            if (auth.state?.token) {
+                result.innerHTML = `<p class="success">✅ Token encontrado. Usuario: ${auth.state.user?.username || 'desconocido'}</p>`;
+            } else {
+                result.innerHTML = '<p class="error">⚠️ No hay token. Haz login primero.</p>';
+            }
+        };
+    </script>
+</body>
+</html>
